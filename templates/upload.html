@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Your Data - Year-End Replay{% endblock %}
+
+{% block main_class %}upload-page{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="upload-section">
+                <div class="text-center mb-5">
+                    <h1 class="page-title">Upload Your Data</h1>
+                    <p class="page-subtitle">
+                        Choose your platform and upload your data export to get started
+                    </p>
+                </div>
+
+                <!-- Data Type Selection -->
+                <div class="data-type-selection mb-5">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="platform-card" data-platform="youtube">
+                                <div class="platform-icon">
+                                    <i class="fab fa-youtube"></i>
+                                </div>
+                                <h4>YouTube</h4>
+                                <p>Analyze your watch history, top channels, and viewing patterns</p>
+                                <div class="platform-features">
+                                    <ul>
+                                        <li><i class="fas fa-check"></i> Videos watched</li>
+                                        <li><i class="fas fa-check"></i> Top channels</li>
+                                        <li><i class="fas fa-check"></i> Watch time analytics</li>
+                                        <li><i class="fas fa-check"></i> Monthly breakdowns</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="platform-card" data-platform="yelp">
+                                <div class="platform-icon">
+                                    <i class="fab fa-yelp"></i>
+                                </div>
+                                <h4>Yelp Reviews</h4>
+                                <p>Explore your review history, ratings, and favorite places</p>
+                                <div class="platform-features">
+                                    <ul>
+                                        <li><i class="fas fa-check"></i> Reviews written</li>
+                                        <li><i class="fas fa-check"></i> Rating patterns</li>
+                                        <li><i class="fas fa-check"></i> Favorite categories</li>
+                                        <li><i class="fas fa-check"></i> Business insights</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Form -->
+                <div class="upload-form-container">
+                    <form id="uploadForm" method="POST" enctype="multipart/form-data" class="upload-form">
+                        <input type="hidden" id="data_type" name="data_type" value="">
+                        
+                        <div class="file-upload-area" id="fileUploadArea">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h4>Drag & Drop Your File Here</h4>
+                            <p>or <span class="upload-link">browse to select</span></p>
+                            <input type="file" id="file" name="file" accept=".json,.csv,.txt" hidden>
+                            <div class="file-types">
+                                Supported formats: JSON, CSV, TXT
+                            </div>
+                        </div>
+                        
+                        <div class="selected-file" id="selectedFile" style="display: none;">
+                            <div class="file-info">
+                                <i class="fas fa-file-alt"></i>
+                                <span class="file-name"></span>
+                                <button type="button" class="btn-remove" onclick="removeFile()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="upload-actions">
+                            <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn" disabled>
+                                <i class="fas fa-magic me-2"></i>Create My Replay
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Instructions -->
+                <div class="instructions-section mt-5">
+                    <h3>How to Get Your Data</h3>
+                    <div class="row g-4 mt-3">
+                        <div class="col-md-6">
+                            <div class="instruction-card">
+                                <h5><i class="fab fa-youtube me-2"></i>YouTube Data</h5>
+                                <ol>
+                                    <li>Go to <a href="https://takeout.google.com" target="_blank">Google Takeout</a></li>
+                                    <li>Select "YouTube and YouTube Music"</li>
+                                    <li>Choose "history" data</li>
+                                    <li>Download and extract the JSON file</li>
+                                </ol>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="instruction-card">
+                                <h5><i class="fab fa-yelp me-2"></i>Yelp Data</h5>
+                                <ol>
+                                    <li>Go to your <a href="https://www.yelp.com/profile" target="_blank">Yelp profile</a></li>
+                                    <li>Request your data export</li>
+                                    <li>Download the reviews JSON file</li>
+                                    <li>Upload the file here</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Privacy Notice -->
+                <div class="privacy-notice mt-4">
+                    <div class="privacy-card">
+                        <div class="privacy-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div class="privacy-content">
+                            <h5>Your Privacy is Protected</h5>
+                            <p>
+                                Your data is processed locally and temporarily. We don't store your personal information 
+                                or share it with third parties. Files are automatically deleted after processing.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const platformCards = document.querySelectorAll('.platform-card');
+    const dataTypeInput = document.getElementById('data_type');
+    const fileInput = document.getElementById('file');
+    const uploadArea = document.getElementById('fileUploadArea');
+    const selectedFileDiv = document.getElementById('selectedFile');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadForm = document.getElementById('uploadForm');
+
+    // Platform selection
+    platformCards.forEach(card => {
+        card.addEventListener('click', function() {
+            platformCards.forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+            dataTypeInput.value = this.dataset.platform;
+            checkFormValidity();
+        });
+    });
+
+    // File upload handling
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('drop', handleDrop);
+    fileInput.addEventListener('change', handleFileSelect);
+
+    function handleDragOver(e) {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect();
+        }
+    }
+
+    function handleFileSelect() {
+        const file = fileInput.files[0];
+        if (file) {
+            document.querySelector('.file-name').textContent = file.name;
+            uploadArea.style.display = 'none';
+            selectedFileDiv.style.display = 'block';
+            checkFormValidity();
+        }
+    }
+
+    function checkFormValidity() {
+        const hasFile = fileInput.files.length > 0;
+        const hasPlatform = dataTypeInput.value !== '';
+        uploadBtn.disabled = !(hasFile && hasPlatform);
+    }
+
+    // Form submission
+    uploadForm.addEventListener('submit', function(e) {
+        uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+        uploadBtn.disabled = true;
+    });
+});
+
+function removeFile() {
+    const fileInput = document.getElementById('file');
+    const uploadArea = document.getElementById('fileUploadArea');
+    const selectedFileDiv = document.getElementById('selectedFile');
+    const uploadBtn = document.getElementById('uploadBtn');
+    
+    fileInput.value = '';
+    uploadArea.style.display = 'block';
+    selectedFileDiv.style.display = 'none';
+    uploadBtn.disabled = true;
+}
+</script>
+{% endblock %}

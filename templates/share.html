@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Share Your Replay - Year-End Replay{% endblock %}
+
+{% block main_class %}share-page{% endblock %}
+
+{% block content %}
+<div class="share-container">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto">
+                <!-- Share Header -->
+                <div class="share-header text-center mb-5">
+                    <h1 class="share-title">Share Your <span class="gradient-text">{{ stats.data_type|title }} Replay</span></h1>
+                    <p class="share-subtitle">Show the world your digital year in review</p>
+                </div>
+
+                <!-- Share Cards -->
+                <div class="share-cards-container">
+                    <!-- Main Summary Card -->
+                    <div class="share-card main-card" id="mainShareCard">
+                        <div class="card-background"></div>
+                        <div class="card-content">
+                            <div class="card-header">
+                                <h2>My {{ stats.data_type|title }} 2024</h2>
+                                <div class="year-badge">2024</div>
+                            </div>
+                            
+                            <div class="card-stats">
+                                {% if stats.data_type == 'youtube' %}
+                                <div class="stat-row">
+                                    <div class="stat-item">
+                                        <div class="stat-number">{{ stats.total_videos_watched }}</div>
+                                        <div class="stat-label">Videos Watched</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-number">{{ stats.total_watch_time }}h</div>
+                                        <div class="stat-label">Hours Watched</div>
+                                    </div>
+                                </div>
+                                <div class="stat-highlight">
+                                    <div class="highlight-text">Top Channel</div>
+                                    <div class="highlight-value">{{ stats.top_channel }}</div>
+                                </div>
+                                {% else %}
+                                <div class="stat-row">
+                                    <div class="stat-item">
+                                        <div class="stat-number">{{ stats.total_reviews_written }}</div>
+                                        <div class="stat-label">Reviews Written</div>
+                                    </div>
+                                    <div class="stat-item">
+                                        <div class="stat-number">{{ stats.average_rating }}</div>
+                                        <div class="stat-label">Avg Rating</div>
+                                    </div>
+                                </div>
+                                <div class="stat-highlight">
+                                    <div class="highlight-text">Favorite Place</div>
+                                    <div class="highlight-value">{{ stats.favorite_business }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="card-footer">
+                                <div class="branding">Year-End Replay</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Individual Stat Cards -->
+                    <div class="row g-4 mt-4">
+                        {% if stats.data_type == 'youtube' %}
+                        <div class="col-md-6">
+                            <div class="share-card stat-card" id="topChannelCard">
+                                <div class="card-content">
+                                    <div class="card-icon">
+                                        <i class="fab fa-youtube"></i>
+                                    </div>
+                                    <div class="card-stat">
+                                        <div class="stat-title">My Top Channel</div>
+                                        <div class="stat-value">{{ stats.top_channel }}</div>
+                                        <div class="stat-detail">{{ stats.top_channel_count }} videos watched</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="share-card stat-card" id="watchTimeCard">
+                                <div class="card-content">
+                                    <div class="card-icon">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                    <div class="card-stat">
+                                        <div class="stat-title">Total Watch Time</div>
+                                        <div class="stat-value">{{ stats.total_watch_time }} hours</div>
+                                        <div class="stat-detail">That's {{ (stats.total_watch_time / 24)|round(1) }} days!</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="col-md-6">
+                            <div class="share-card stat-card" id="reviewsCard">
+                                <div class="card-content">
+                                    <div class="card-icon">
+                                        <i class="fas fa-star"></i>
+                                    </div>
+                                    <div class="card-stat">
+                                        <div class="stat-title">Reviews Written</div>
+                                        <div class="stat-value">{{ stats.total_reviews_written }}</div>
+                                        <div class="stat-detail">Helping others discover great places</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="share-card stat-card" id="ratingCard">
+                                <div class="card-content">
+                                    <div class="card-icon">
+                                        <i class="fas fa-thumbs-up"></i>
+                                    </div>
+                                    <div class="card-stat">
+                                        <div class="stat-title">Average Rating</div>
+                                        <div class="stat-value">{{ stats.average_rating }} ⭐</div>
+                                        <div class="stat-detail">Most common: {{ stats.most_common_rating }} stars</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Share Actions -->
+                <div class="share-actions mt-5">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <button class="btn btn-primary btn-lg w-100" onclick="downloadCard('mainShareCard')">
+                                <i class="fas fa-download me-2"></i>Download Main Card
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button class="btn btn-outline-light btn-lg w-100" onclick="copyShareLink()">
+                                <i class="fas fa-link me-2"></i>Copy Share Link
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Social Share Buttons -->
+                    <div class="social-share mt-4">
+                        <h5 class="text-center mb-3">Share on Social Media</h5>
+                        <div class="social-buttons">
+                            <button class="btn-social btn-twitter" onclick="shareToTwitter()">
+                                <i class="fab fa-twitter"></i>
+                                <span>Twitter</span>
+                            </button>
+                            <button class="btn-social btn-facebook" onclick="shareToFacebook()">
+                                <i class="fab fa-facebook"></i>
+                                <span>Facebook</span>
+                            </button>
+                            <button class="btn-social btn-instagram" onclick="shareToInstagram()">
+                                <i class="fab fa-instagram"></i>
+                                <span>Instagram</span>
+                            </button>
+                            <button class="btn-social btn-linkedin" onclick="shareToLinkedIn()">
+                                <i class="fab fa-linkedin"></i>
+                                <span>LinkedIn</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back to Dashboard -->
+                <div class="text-center mt-5">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<script>
+// Share functionality
+function downloadCard(cardId) {
+    const card = document.getElementById(cardId);
+    const downloadBtn = event.target;
+    const originalText = downloadBtn.innerHTML;
+    
+    downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+    downloadBtn.disabled = true;
+    
+    // Temporarily increase card size for better quality
+    const originalWidth = card.style.width;
+    const originalHeight = card.style.height;
+    card.style.width = '800px';
+    card.style.height = '600px';
+    
+    html2canvas(card, {
+        backgroundColor: null,
+        scale: 2,
+        useCORS: true,
+        logging: false
+    }).then(canvas => {
+        // Restore original size
+        card.style.width = originalWidth;
+        card.style.height = originalHeight;
+        
+        // Download the image
+        const link = document.createElement('a');
+        link.download = `${cardId}_{{ stats.data_type }}_replay_2024.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        
+        // Restore button
+        downloadBtn.innerHTML = originalText;
+        downloadBtn.disabled = false;
+    }).catch(error => {
+        console.error('Error generating image:', error);
+        downloadBtn.innerHTML = originalText;
+        downloadBtn.disabled = false;
+        alert('Error generating image. Please try again.');
+    });
+}
+
+function copyShareLink() {
+    const shareText = `Check out my {{ stats.data_type|title }} 2024 Year-End Replay! 
+    {% if stats.data_type == 'youtube' %}
+🎥 {{ stats.total_videos_watched }} videos watched
+⏰ {{ stats.total_watch_time }} hours of content
+📺 Top channel: {{ stats.top_channel }}
+    {% else %}
+⭐ {{ stats.total_reviews_written }} reviews written
+📊 {{ stats.average_rating }} average rating
+🏪 Favorite place: {{ stats.favorite_business }}
+    {% endif %}
+
+Create your own at: ${window.location.origin}`;
+    
+    navigator.clipboard.writeText(shareText).then(() => {
+        const btn = event.target;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check me-2"></i>Copied!';
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+        }, 2000);
+    }).catch(() => {
+        alert('Could not copy to clipboard. Please select and copy the text manually.');
+    });
+}
+
+function shareToTwitter() {
+    const text = `My {{ stats.data_type|title }} 2024 Year-End Replay! 
+    {% if stats.data_type == 'youtube' %}
+🎥 {{ stats.total_videos_watched }} videos watched
+⏰ {{ stats.total_watch_time }} hours
+📺 Top: {{ stats.top_channel }}
+    {% else %}
+⭐ {{ stats.total_reviews_written }} reviews
+📊 {{ stats.average_rating }} avg rating
+🏪 Fave: {{ stats.favorite_business }}
+    {% endif %}
+
+Create yours:`;
+    const url = encodeURIComponent(window.location.origin);
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${url}`, '_blank');
+}
+
+function shareToFacebook() {
+    const url = encodeURIComponent(window.location.origin);
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank');
+}
+
+function shareToInstagram() {
+    alert('Download the image and share it on Instagram!');
+    downloadCard('mainShareCard');
+}
+
+function shareToLinkedIn() {
+    const url = encodeURIComponent(window.location.origin);
+    const title = encodeURIComponent('My {{ stats.data_type|title }} 2024 Year-End Replay');
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}&title=${title}`, '_blank');
+}
+
+// Add animations on load
+document.addEventListener('DOMContentLoaded', function() {
+    const cards = document.querySelectorAll('.share-card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.6s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 200);
+    });
+});
+</script>
+{% endblock %}

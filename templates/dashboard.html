@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Your Year in Review - Dashboard{% endblock %}
+
+{% block main_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Hero Stats Section -->
+    <section class="hero-stats-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center mb-5">
+                    <h1 class="dashboard-title">
+                        Your {{ stats.data_type|title }} <span class="gradient-text">2024</span> in Review
+                    </h1>
+                    <p class="dashboard-subtitle">Here's how your digital year unfolded</p>
+                </div>
+            </div>
+            
+            <!-- Key Stats Cards -->
+            <div class="row g-4 mb-5">
+                {% if stats.data_type == 'youtube' %}
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large animate-counter" data-target="{{ stats.total_videos_watched }}">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-number-large">{{ stats.total_videos_watched }}</div>
+                            <div class="stat-label-large">Videos Watched</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large animate-counter" data-target="{{ stats.total_watch_time }}">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-number-large">{{ stats.total_watch_time }}</div>
+                            <div class="stat-label-large">Hours Watched</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-text-large">{{ stats.top_channel }}</div>
+                            <div class="stat-label-large">Top Channel</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-text-large">{{ stats.most_active_month }}</div>
+                            <div class="stat-label-large">Most Active Month</div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large animate-counter" data-target="{{ stats.total_reviews_written }}">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-number-large">{{ stats.total_reviews_written }}</div>
+                            <div class="stat-label-large">Reviews Written</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large animate-counter" data-target="{{ stats.average_rating }}">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-thumbs-up"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-number-large">{{ stats.average_rating }}</div>
+                            <div class="stat-label-large">Average Rating</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-heart"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-text-large">{{ stats.favorite_business }}</div>
+                            <div class="stat-label-large">Favorite Business</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <div class="stat-card-large">
+                        <div class="stat-icon-large">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="stat-content-large">
+                            <div class="stat-text-large">{{ stats.most_active_reviewing_month }}</div>
+                            <div class="stat-label-large">Most Active Month</div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="charts-section">
+        <div class="container">
+            <div class="row g-4">
+                <!-- Monthly Activity Chart -->
+                <div class="col-lg-8">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>Monthly Activity</h3>
+                            <p>Your activity throughout the year</p>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Top Items Chart -->
+                <div class="col-lg-4">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>
+                                {% if stats.data_type == 'youtube' %}Top Channels{% else %}Rating Distribution{% endif %}
+                            </h3>
+                            <p>Your preferences breakdown</p>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="topItemsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Insights Section -->
+    <section class="insights-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <div class="insights-card">
+                        <div class="insights-header">
+                            <h3><i class="fas fa-lightbulb me-2"></i>Your Personal Insights</h3>
+                            <p>Here's what makes your year unique</p>
+                        </div>
+                        <div class="insights-content">
+                            <div class="row g-4">
+                                {% for insight in stats.insights %}
+                                <div class="col-lg-4">
+                                    <div class="insight-item">
+                                        <div class="insight-icon">
+                                            <i class="fas fa-quote-left"></i>
+                                        </div>
+                                        <p class="insight-text">{{ insight }}</p>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Top Lists Section -->
+    <section class="top-lists-section">
+        <div class="container">
+            <div class="row g-4">
+                {% if stats.data_type == 'youtube' %}
+                <div class="col-lg-6">
+                    <div class="top-list-card">
+                        <div class="top-list-header">
+                            <h3><i class="fab fa-youtube me-2"></i>Your Top Channels</h3>
+                            <p>The channels you watched most</p>
+                        </div>
+                        <div class="top-list-content">
+                            {% for channel, count in stats.top_channels.items()[:5] %}
+                            <div class="top-list-item">
+                                <div class="rank">#{{ loop.index }}</div>
+                                <div class="item-info">
+                                    <div class="item-name">{{ channel }}</div>
+                                    <div class="item-stat">{{ count }} videos</div>
+                                </div>
+                                <div class="item-bar">
+                                    <div class="bar-fill" style="width: {{ (count / stats.top_channel_count * 100)|round(1) }}%"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-lg-6">
+                    <div class="top-list-card">
+                        <div class="top-list-header">
+                            <h3><i class="fas fa-store me-2"></i>Your Top Businesses</h3>
+                            <p>Places you reviewed most</p>
+                        </div>
+                        <div class="top-list-content">
+                            {% for business, count in stats.top_businesses.items()[:5] %}
+                            <div class="top-list-item">
+                                <div class="rank">#{{ loop.index }}</div>
+                                <div class="item-info">
+                                    <div class="item-name">{{ business }}</div>
+                                    <div class="item-stat">{{ count }} reviews</div>
+                                </div>
+                                <div class="item-bar">
+                                    <div class="bar-fill" style="width: {{ (count / stats.favorite_business_reviews * 100)|round(1) }}%"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="top-list-card">
+                        <div class="top-list-header">
+                            <h3><i class="fas fa-tags me-2"></i>Your Top Categories</h3>
+                            <p>Types of places you love</p>
+                        </div>
+                        <div class="top-list-content">
+                            {% for category, count in stats.top_categories.items()[:5] %}
+                            <div class="top-list-item">
+                                <div class="rank">#{{ loop.index }}</div>
+                                <div class="item-info">
+                                    <div class="item-name">{{ category }}</div>
+                                    <div class="item-stat">{{ count }} reviews</div>
+                                </div>
+                                <div class="item-bar">
+                                    <div class="bar-fill" style="width: {{ (count / stats.top_categories.values()|list|first * 100)|round(1) }}%"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Action Buttons -->
+    <section class="action-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12 text-center">
+                    <div class="action-buttons">
+                        <a href="{{ url_for('share') }}" class="btn btn-primary btn-lg me-3">
+                            <i class="fas fa-share-alt me-2"></i>Share Your Replay
+                        </a>
+                        <a href="{{ url_for('generate_share_image') }}" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-download me-2"></i>Download Image
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+// Initialize dashboard with data
+const dashboardData = {
+    dataType: '{{ stats.data_type }}',
+    monthlyBreakdown: {{ stats.monthly_breakdown|tojson }},
+    {% if stats.data_type == 'youtube' %}
+    topChannels: {{ stats.top_channels|tojson }}
+    {% else %}
+    ratingDistribution: {{ stats.rating_distribution|tojson }}
+    {% endif %}
+};
+
+// Initialize charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDashboard(dashboardData);
+});
+</script>
+{% endblock %}
