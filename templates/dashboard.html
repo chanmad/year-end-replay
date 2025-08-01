@@ -192,7 +192,7 @@
                             <p>The channels you watched most</p>
                         </div>
                         <div class="top-list-content">
-                            {% for channel, count in stats.top_channels.items()[:5] %}
+                            {% for channel, count in stats.top_channels.items() | list | slice(5) %}
                             <div class="top-list-item">
                                 <div class="rank">#{{ loop.index }}</div>
                                 <div class="item-info">
@@ -215,7 +215,7 @@
                             <p>Places you reviewed most</p>
                         </div>
                         <div class="top-list-content">
-                            {% for business, count in stats.top_businesses.items()[:5] %}
+                            {% for business, count in stats.top_businesses.items() | list | slice(5) %}
                             <div class="top-list-item">
                                 <div class="rank">#{{ loop.index }}</div>
                                 <div class="item-info">
