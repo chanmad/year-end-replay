@@ -5,7 +5,7 @@ from flask import render_template, request, jsonify, session, redirect, url_for,
 from werkzeug.utils import secure_filename
 from app import app, db
 from models import UserSession, ReplayStats
-from data_processor import process_youtube_data, process_yelp_data
+from data_processor import process_youtube_data, process_yelp_data, process_twitter_data, process_reddit_data
 import io
 import base64
 from PIL import Image, ImageDraw, ImageFont
@@ -40,7 +40,7 @@ def upload_file():
             flash('No file selected')
             return redirect(request.url)
         
-        if not data_type or data_type not in ['youtube', 'yelp']:
+        if not data_type or data_type not in ['youtube', 'yelp', 'twitter', 'reddit']:
             flash('Please select a valid data type')
             return redirect(request.url)
         
@@ -62,6 +62,10 @@ def upload_file():
             # Process data based on type
             if data_type == 'youtube':
                 processed_stats = process_youtube_data(data)
+            elif data_type == 'twitter':
+                processed_stats = process_twitter_data(data)
+            elif data_type == 'reddit':
+                processed_stats = process_reddit_data(data)
             else:
                 processed_stats = process_yelp_data(data)
             
@@ -202,3 +206,30 @@ def not_found(error):
 def internal_error(error):
     db.session.rollback()
     return render_template('index.html'), 500
+
+@app.route('/delete-data', methods=['POST'])
+def delete_data():
+    """Allow users to delete their uploaded data"""
+    session_id = session.get('session_id')
+    if not session_id:
+        return jsonify({'success': False, 'message': 'No session found'})
+    
+    try:
+        # Delete user session and related stats
+        user_session = UserSession.query.filter_by(session_id=session_id).first()
+        if user_session:
+            # Delete related stats first
+            ReplayStats.query.filter_by(session_id=session_id).delete()
+            # Delete user session
+            db.session.delete(user_session)
+            db.session.commit()
+            
+            # Clear session
+            session.clear()
+            
+            return jsonify({'success': True, 'message': 'Data deleted successfully'})
+        else:
+            return jsonify({'success': False, 'message': 'No data found to delete'})
+    except Exception as e:
+        app.logger.error(f"Error deleting data: {str(e)}")
+        return jsonify({'success': False, 'message': 'Error deleting data'})

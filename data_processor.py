@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from collections import Counter, defaultdict
 import re
+import logging
 
 def process_youtube_data(data):
     """
@@ -287,4 +288,358 @@ def process_yelp_data(data):
     stats['insights'] = insights
     stats['data_type'] = 'yelp'
     
+    return stats
+
+
+def process_twitter_data(data):
+    """
+    Process Twitter/X data export to generate year-end statistics
+    Expected format: Twitter data export JSON
+    """
+    stats = {}
+    
+    # Handle different possible data structures
+    tweets = []
+    if isinstance(data, list):
+        tweets = data
+    elif isinstance(data, dict):
+        # Try different possible keys from Twitter export
+        tweets = data.get('tweets', data.get('tweet', data.get('data', [])))
+        
+        # Twitter export often has nested structure
+        if not tweets and 'window' in data:
+            window_data = data['window']
+            if 'YTD' in window_data:
+                ytd_data = window_data['YTD']
+                tweets = ytd_data.get('tweets', ytd_data.get('tweet', []))
+    
+    if not tweets:
+        return {"error": "No tweets found in the uploaded data"}
+    
+    # Filter for 2024 data
+    current_year_tweets = []
+    total_tweets = len(tweets)
+    
+    for tweet in tweets:
+        timestamp = tweet.get('created_at', tweet.get('timestamp', ''))
+        if timestamp:
+            try:
+                # Parse Twitter timestamp format
+                if 'T' in timestamp:
+                    dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+                else:
+                    # Try common formats
+                    for fmt in ['%Y-%m-%d %H:%M:%S', '%Y-%m-%d', '%a %b %d %H:%M:%S %z %Y']:
+                        try:
+                            dt = datetime.strptime(timestamp, fmt)
+                            break
+                        except:
+                            continue
+                    else:
+                        continue
+                
+                if dt.year == 2024:
+                    current_year_tweets.append(tweet)
+            except:
+                continue
+    
+    if not current_year_tweets:
+        # If no 2024 data, use recent data for demo
+        current_year_tweets = tweets[-100:] if len(tweets) > 100 else tweets
+    
+    # Basic statistics
+    stats['total_tweets'] = len(current_year_tweets)
+    stats['total_tweets_all_time'] = total_tweets
+    
+    # Text analysis
+    all_text = []
+    hashtags = []
+    mentions = []
+    retweets = 0
+    replies = 0
+    likes_given = 0
+    
+    for tweet in current_year_tweets:
+        text = tweet.get('full_text', tweet.get('text', ''))
+        if text:
+            all_text.append(text)
+            
+            # Extract hashtags and mentions
+            hashtags.extend(re.findall(r'#(\w+)', text))
+            mentions.extend(re.findall(r'@(\w+)', text))
+            
+            # Count tweet types
+            if text.startswith('RT @'):
+                retweets += 1
+            elif tweet.get('in_reply_to_user_id') or text.startswith('@'):
+                replies += 1
+        
+        # Count engagement
+        likes_given += tweet.get('favorite_count', 0)
+    
+    # Most used words (excluding common words and URLs)
+    common_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'rt', 'https', 'http', 'www', 'com'}
+    
+    all_words = []
+    for text in all_text:
+        # Remove URLs and clean text
+        clean_text = re.sub(r'http\S+|www\S+', '', text.lower())
+        clean_text = re.sub(r'[^a-zA-Z\s]', '', clean_text)
+        words = [word for word in clean_text.split() if len(word) > 2 and word not in common_words]
+        all_words.extend(words)
+    
+    # Calculate statistics
+    stats['original_tweets'] = len(current_year_tweets) - retweets - replies
+    stats['retweets'] = retweets
+    stats['replies'] = replies
+    stats['total_likes_given'] = likes_given
+    
+    # Top hashtags
+    hashtag_counts = Counter(hashtags)
+    stats['top_hashtags'] = [{'hashtag': tag, 'count': count} for tag, count in hashtag_counts.most_common(10)]
+    
+    # Top mentions
+    mention_counts = Counter(mentions)
+    stats['top_mentions'] = [{'mention': mention, 'count': count} for mention, count in mention_counts.most_common(10)]
+    
+    # Most used words
+    word_counts = Counter(all_words)
+    stats['top_words'] = [{'word': word, 'count': count} for word, count in word_counts.most_common(20)]
+    
+    # Monthly activity
+    monthly_tweets = defaultdict(int)
+    for tweet in current_year_tweets:
+        timestamp = tweet.get('created_at', tweet.get('timestamp', ''))
+        if timestamp:
+            try:
+                if 'T' in timestamp:
+                    dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+                else:
+                    for fmt in ['%Y-%m-%d %H:%M:%S', '%Y-%m-%d', '%a %b %d %H:%M:%S %z %Y']:
+                        try:
+                            dt = datetime.strptime(timestamp, fmt)
+                            break
+                        except:
+                            continue
+                    else:
+                        continue
+                
+                month_key = f"{dt.year}-{dt.month:02d}"
+                monthly_tweets[month_key] += 1
+            except:
+                continue
+    
+    stats['monthly_activity'] = [{'month': month, 'count': count} for month, count in sorted(monthly_tweets.items())]
+    
+    # Engagement insights
+    if current_year_tweets:
+        avg_likes = likes_given / len(current_year_tweets)
+        stats['average_likes_per_tweet'] = round(avg_likes, 2)
+        
+        tweet_types = {
+            'Original Tweets': stats['original_tweets'],
+            'Retweets': retweets,
+            'Replies': replies
+        }
+        stats['tweet_type_breakdown'] = [{'type': k, 'count': v} for k, v in tweet_types.items()]
+    
+    stats['data_type'] = 'twitter'
+    return stats
+
+
+def process_reddit_data(data):
+    """
+    Process Reddit data export to generate year-end statistics
+    Expected format: Reddit data export JSON
+    """
+    stats = {}
+    
+    # Handle different possible data structures
+    posts = []
+    comments = []
+    
+    if isinstance(data, dict):
+        # Reddit export structure
+        posts = data.get('posts', data.get('submissions', []))
+        comments = data.get('comments', [])
+        
+        # Sometimes data is nested differently
+        if not posts and not comments:
+            for key, value in data.items():
+                if isinstance(value, list) and value:
+                    # Check if it looks like posts (has title/body)
+                    if any('title' in item or 'body' in item for item in value[:5] if isinstance(item, dict)):
+                        if 'title' in str(value[0]):
+                            posts.extend(value)
+                        else:
+                            comments.extend(value)
+    elif isinstance(data, list):
+        # If it's just a list, try to determine type
+        if data and isinstance(data[0], dict):
+            if 'title' in data[0] or 'selftext' in data[0]:
+                posts = data
+            else:
+                comments = data
+    
+    if not posts and not comments:
+        return {"error": "No Reddit posts or comments found in the uploaded data"}
+    
+    # Filter for 2024 data
+    current_year_posts = []
+    current_year_comments = []
+    
+    for post in posts:
+        timestamp = post.get('created_utc', post.get('created', ''))
+        if timestamp:
+            try:
+                # Reddit timestamps are usually UTC seconds
+                if isinstance(timestamp, (int, float)):
+                    dt = datetime.fromtimestamp(timestamp)
+                else:
+                    dt = datetime.fromisoformat(str(timestamp).replace('Z', '+00:00'))
+                
+                if dt.year == 2024:
+                    current_year_posts.append(post)
+            except:
+                continue
+    
+    for comment in comments:
+        timestamp = comment.get('created_utc', comment.get('created', ''))
+        if timestamp:
+            try:
+                if isinstance(timestamp, (int, float)):
+                    dt = datetime.fromtimestamp(timestamp)
+                else:
+                    dt = datetime.fromisoformat(str(timestamp).replace('Z', '+00:00'))
+                
+                if dt.year == 2024:
+                    current_year_comments.append(comment)
+            except:
+                continue
+    
+    # If no 2024 data, use recent data for demo
+    if not current_year_posts and not current_year_comments:
+        current_year_posts = posts[-50:] if len(posts) > 50 else posts
+        current_year_comments = comments[-100:] if len(comments) > 100 else comments
+    
+    # Basic statistics
+    stats['total_posts'] = len(current_year_posts)
+    stats['total_comments'] = len(current_year_comments)
+    stats['total_posts_all_time'] = len(posts)
+    stats['total_comments_all_time'] = len(comments)
+    
+    # Subreddit analysis
+    subreddits = []
+    post_karma = 0
+    comment_karma = 0
+    
+    for post in current_year_posts:
+        subreddit = post.get('subreddit', '')
+        if subreddit:
+            subreddits.append(subreddit)
+        post_karma += post.get('score', post.get('ups', 0))
+    
+    for comment in current_year_comments:
+        subreddit = comment.get('subreddit', '')
+        if subreddit:
+            subreddits.append(subreddit)
+        comment_karma += comment.get('score', comment.get('ups', 0))
+    
+    # Top subreddits
+    subreddit_counts = Counter(subreddits)
+    stats['top_subreddits'] = [{'subreddit': sub, 'count': count} for sub, count in subreddit_counts.most_common(10)]
+    
+    # Karma statistics
+    stats['total_post_karma'] = post_karma
+    stats['total_comment_karma'] = comment_karma
+    stats['total_karma'] = post_karma + comment_karma
+    
+    # Text analysis for posts and comments
+    all_text = []
+    
+    for post in current_year_posts:
+        title = post.get('title', '')
+        body = post.get('selftext', post.get('body', ''))
+        if title:
+            all_text.append(title)
+        if body:
+            all_text.append(body)
+    
+    for comment in current_year_comments:
+        body = comment.get('body', '')
+        if body and body != '[deleted]' and body != '[removed]':
+            all_text.append(body)
+    
+    # Most used words
+    common_words = {'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'reddit', 'post', 'comment', 'subreddit'}
+    
+    all_words = []
+    for text in all_text:
+        # Clean text
+        clean_text = re.sub(r'http\S+|www\S+', '', text.lower())
+        clean_text = re.sub(r'[^a-zA-Z\s]', '', clean_text)
+        words = [word for word in clean_text.split() if len(word) > 2 and word not in common_words]
+        all_words.extend(words)
+    
+    # Most used words
+    word_counts = Counter(all_words)
+    stats['top_words'] = [{'word': word, 'count': count} for word, count in word_counts.most_common(20)]
+    
+    # Monthly activity
+    monthly_activity = defaultdict(lambda: {'posts': 0, 'comments': 0})
+    
+    for post in current_year_posts:
+        timestamp = post.get('created_utc', post.get('created', ''))
+        if timestamp:
+            try:
+                if isinstance(timestamp, (int, float)):
+                    dt = datetime.fromtimestamp(timestamp)
+                else:
+                    dt = datetime.fromisoformat(str(timestamp).replace('Z', '+00:00'))
+                
+                month_key = f"{dt.year}-{dt.month:02d}"
+                monthly_activity[month_key]['posts'] += 1
+            except:
+                continue
+    
+    for comment in current_year_comments:
+        timestamp = comment.get('created_utc', comment.get('created', ''))
+        if timestamp:
+            try:
+                if isinstance(timestamp, (int, float)):
+                    dt = datetime.fromtimestamp(timestamp)
+                else:
+                    dt = datetime.fromisoformat(str(timestamp).replace('Z', '+00:00'))
+                
+                month_key = f"{dt.year}-{dt.month:02d}"
+                monthly_activity[month_key]['comments'] += 1
+            except:
+                continue
+    
+    stats['monthly_activity'] = [
+        {
+            'month': month, 
+            'posts': data['posts'], 
+            'comments': data['comments'],
+            'total': data['posts'] + data['comments']
+        } 
+        for month, data in sorted(monthly_activity.items())
+    ]
+    
+    # Activity insights
+    if current_year_posts or current_year_comments:
+        stats['activity_breakdown'] = [
+            {'type': 'Posts', 'count': len(current_year_posts)},
+            {'type': 'Comments', 'count': len(current_year_comments)}
+        ]
+        
+        if current_year_posts:
+            avg_post_karma = post_karma / len(current_year_posts)
+            stats['average_post_karma'] = round(avg_post_karma, 2)
+        
+        if current_year_comments:
+            avg_comment_karma = comment_karma / len(current_year_comments)
+            stats['average_comment_karma'] = round(avg_comment_karma, 2)
+    
+    stats['data_type'] = 'reddit'
     return stats

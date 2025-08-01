@@ -298,6 +298,31 @@ window.DashboardUtils = {
 // Initialize dashboard when the function is called from template
 window.initializeDashboard = initializeDashboard;
 
+// Delete data function
+function deleteData() {
+    if (confirm('Are you sure you want to delete all your uploaded data? This action cannot be undone.')) {
+        fetch('/delete-data', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Your data has been deleted successfully.');
+                window.location.href = '/';
+            } else {
+                alert('Error deleting data: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred while deleting your data.');
+        });
+    }
+}
+
 // Auto-initialize if data is already available
 document.addEventListener('DOMContentLoaded', function() {
     if (window.dashboardData) {

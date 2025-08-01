@@ -2,7 +2,7 @@
 
 ## Overview
 
-Year-End Replay is a Flask-based web application that creates Spotify Wrapped-style visualizations for digital platform data. Users can upload their YouTube watch history or Yelp review data exports to generate beautiful, interactive dashboards showing their digital activity patterns throughout 2024. The application processes data exports to create personalized year-end summaries with charts, statistics, and shareable visual cards.
+Year-End Replay is a Flask-based web application that creates Spotify Wrapped-style visualizations for digital platform data. Users can upload their data exports from YouTube, Yelp, Twitter/X, or Reddit to generate beautiful, interactive dashboards showing their digital activity patterns throughout 2024. The application processes data exports to create personalized year-end summaries with charts, statistics, and shareable visual cards. Features include privacy-focused data handling with user-controlled data deletion.
 
 ## User Preferences
 
