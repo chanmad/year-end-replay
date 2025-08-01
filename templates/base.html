@@ -20,6 +20,18 @@
     {% block head %}{% endblock %}
 </head>
 <body>
+    <!-- Theme Toggle -->
+    <div class="theme-toggle">
+        <button class="theme-option" data-theme="light">
+            <i class="fas fa-sun"></i>
+            <span>Light</span>
+        </button>
+        <button class="theme-option" data-theme="dark">
+            <i class="fas fa-moon"></i>
+            <span>Dark</span>
+        </button>
+    </div>
+
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
         <div class="container">
@@ -81,6 +93,53 @@
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Theme switcher -->
+    <script>
+        // Theme switching functionality
+        function initThemeSwitcher() {
+            const themeToggle = document.querySelector('.theme-toggle');
+            const themeOptions = document.querySelectorAll('.theme-option');
+            
+            // Get saved theme or default to system preference
+            let currentTheme = localStorage.getItem('theme');
+            if (!currentTheme) {
+                currentTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            
+            // Apply theme
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                
+                // Update button states
+                themeOptions.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.theme === theme);
+                });
+                
+                localStorage.setItem('theme', theme);
+            }
+            
+            // Initialize theme
+            applyTheme(currentTheme);
+            
+            // Add click handlers
+            themeOptions.forEach(button => {
+                button.addEventListener('click', () => {
+                    applyTheme(button.dataset.theme);
+                });
+            });
+            
+            // Listen for system theme changes
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+                if (!localStorage.getItem('theme')) {
+                    applyTheme(e.matches ? 'dark' : 'light');
+                }
+            });
+        }
+        
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initThemeSwitcher);
+    </script>
     
     <!-- Custom JS -->
     <script src="{{ url_for('static', filename='js/animations.js') }}"></script>

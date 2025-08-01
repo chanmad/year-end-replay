@@ -7,6 +7,7 @@ Year-End Replay is a Flask-based web application that creates Spotify Wrapped-st
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Design preferences: Apple-inspired aesthetic with clean, minimalist design over Spotify's bold style. Prefers dual theme support (light/dark mode) for better user experience and accessibility.
 
 ## System Architecture
 
