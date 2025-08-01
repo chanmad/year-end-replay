@@ -27,9 +27,10 @@ Design preferences: Apple-inspired aesthetic with clean, minimalist design over 
 
 ### Data Processing Pipeline
 - **Upload Handler**: Secure file validation and temporary storage
-- **Data Processors**: Platform-specific parsers for YouTube and Yelp data formats
+- **Data Processors**: Platform-specific parsers for YouTube, Yelp, Twitter, and Reddit data formats
 - **Statistics Engine**: Aggregation and calculation of year-end metrics
 - **Visualization Generator**: Chart data preparation and image generation for sharing
+- **Future Platforms**: Instagram and TikTok planned for next phase (requires ZIP file processing)
 
 ### Database Schema
 - **UserSession**: Stores session metadata, data type, and processed results
