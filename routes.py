@@ -68,19 +68,19 @@ def upload_file():
             # Save to database
             user_session = UserSession(
                 session_id=session_id,
-                data_type=data_type,
-                raw_data=json.dumps(data),
-                processed_data=json.dumps(processed_stats)
+                data_type=data_type
             )
+            user_session.set_raw_data(data)
+            user_session.set_processed_data(processed_stats)
             db.session.add(user_session)
             
             # Save individual stats
             for stat_type, stat_value in processed_stats.items():
                 replay_stat = ReplayStats(
                     session_id=session_id,
-                    stat_type=stat_type,
-                    stat_value=json.dumps(stat_value)
+                    stat_type=stat_type
                 )
+                replay_stat.set_value(stat_value)
                 db.session.add(replay_stat)
             
             db.session.commit()

@@ -246,14 +246,16 @@ def process_yelp_data(data):
         date_str = review.get('date', review.get('review_date', review.get('created_date', '')))
         if date_str:
             try:
+                dt = None
                 for fmt in ['%Y-%m-%d', '%m/%d/%Y', '%Y-%m-%d %H:%M:%S']:
                     try:
                         dt = datetime.strptime(date_str, fmt)
                         break
                     except:
                         continue
-                month_key = f"{dt.year}-{dt.month:02d}"
-                monthly_reviews[month_key] += 1
+                if dt:
+                    month_key = f"{dt.year}-{dt.month:02d}"
+                    monthly_reviews[month_key] += 1
             except:
                 continue
     
